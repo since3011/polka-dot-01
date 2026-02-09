@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polka Dot</title>
+  <link rel="stylesheet" href="./resources/index.css" />
+</head>
+
+<body>
+  <svg id="polka-bg" aria-hidden="true"></svg>
+
+  <div class="grid"></div>
+
+  <div id="controls">
+    <label>Gap <input id="gap" type="range" min="80" max="400" value="220"></label>
+    <label>Dot <input id="dot" type="range" min="10" max="300" value="90"></label>
+  </div>
+
+  <script>
+    const COOLDOWN_MS = 400;
+    const svg = document.getElementById("polka-bg");
+
+    // CSS 변수 읽기
+    function pxVar(name, fallbackPx) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : fallbackPx;
+    }
+
+    function getSettings() {
+      const gap = pxVar("--dot-gap", 220); // px
+      const d = pxVar("--dot-d", 90);      // diameter px
+      return { gap, r: d / 2 };
+    }
+
+function buildDots() {
+  const { gap: DOT_GAP, r: DOT_R } = getSettings();
+  const imgURL = "./resources/polka1.jpg";
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  const cx0 = w / 2;
+  const cy0 = h / 2;
+
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.style.width = w + "px";
+  svg.style.height = h + "px";
+
+  const nCols = Math.ceil(w / DOT_GAP) + 6;
+  const nRows = Math.ceil(h / DOT_GAP) + 6;
+
+  const frag = document.createDocumentFragment();
+
+  const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+  frag.appendChild(defs);
+
+  const imgLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  imgLayer.setAttribute("id", "img-layer");
+  frag.appendChild(imgLayer);
+
+  const dotLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  dotLayer.setAttribute("id", "dot-layer");
+  frag.appendChild(dotLayer);
+
+  let idCount = 0;
+
+  for (let r = -nRows; r <= nRows; r++) {
+    const y = cy0 + r * DOT_GAP;
+    if (y < -DOT_R || y > h + DOT_R) continue;
+
+    const rowShift = (Math.abs(r) % 2) * (DOT_GAP / 2);
+
+    for (let c = -nCols; c <= nCols; c++) {
+      const x = cx0 + c * DOT_GAP + rowShift;
+      if (x < -DOT_R || x > w + DOT_R) continue;
+
+      // ✅ 점마다 mask 하나 생성
+      const maskId = `mask-dot-${idCount++}`;
+      const mask = document.createElementNS("http://www.w3.org/2000/svg", "mask");
+      mask.setAttribute("id", maskId);
+      mask.setAttribute("maskUnits", "userSpaceOnUse");
+
+      // 기본은 검정(안보임)
+      const mBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      mBg.setAttribute("x", x - DOT_R);
+      mBg.setAttribute("y", y - DOT_R);
+      mBg.setAttribute("width", DOT_R * 2);
+      mBg.setAttribute("height", DOT_R * 2);
+      mBg.setAttribute("fill", "black");
+      mask.appendChild(mBg);
+
+      // ✅ 이 원을 흰색으로 바꾸면 이미지가 보임
+      const mCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      mCircle.setAttribute("cx", x);
+      mCircle.setAttribute("cy", y);
+      mCircle.setAttribute("r", Math.max(DOT_R - 0.5, 0));
+      mCircle.setAttribute("fill", "black"); // 처음엔 숨김
+      mask.appendChild(mCircle);
+
+      defs.appendChild(mask);
+
+      // ✅ 점마다 image 하나 생성 (각 dot에 독립 이미지)
+      const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+      img.setAttribute("href", imgURL);
+      img.setAttribute("x", x - DOT_R);
+      img.setAttribute("y", y - DOT_R);
+      img.setAttribute("width", DOT_R * 2);
+      img.setAttribute("height", DOT_R * 2);
+      img.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      img.setAttribute("class", "dot-img");
+      img.setAttribute("mask", `url(#${maskId})`);
+
+      // ✅ cover dot (항상 위)
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("class", "dot dot-cover");
+      circle.setAttribute("cx", x);
+      circle.setAttribute("cy", y);
+      circle.setAttribute("r", DOT_R);
+
+      // 연결: 이 점이 열 때 어떤 mask circle을 바꿀지 저장
+      circle.__maskCircle = mCircle;
+
+      imgLayer.appendChild(img);
+      dotLayer.appendChild(circle);
+    }
+  }
+
+  svg.innerHTML = "";
+  svg.appendChild(frag);
+}
+
+
+    function spinDotAtPointer(e) {
+      const { r: DOT_R } = getSettings();
+
+      const x = e.clientX;
+      const y = e.clientY;
+
+      const dots = svg.querySelectorAll(".dot");
+      if (!dots.length) return;
+
+      let nearest = null;
+      let bestD2 = Infinity;
+
+      for (const dot of dots) {
+        const dx = x - dot.cx.baseVal.value;
+        const dy = y - dot.cy.baseVal.value;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          nearest = dot;
+        }
+      }
+
+      if (!nearest || bestD2 > DOT_R * DOT_R) return;
+
+      const now = performance.now();
+      const last = Number(nearest.dataset.lastSpin || 0);
+      if (now - last < COOLDOWN_MS) return;
+      nearest.dataset.lastSpin = String(now);
+
+      if (nearest.classList.contains("spin")) return;
+
+  nearest.classList.add("spin");
+
+// ✅ 해당 점의 mask 원만 켜기
+nearest.__maskCircle?.setAttribute("fill", "white");
+
+nearest.addEventListener("animationend", () => {
+  nearest.classList.remove("spin");
+  nearest.__maskCircle?.setAttribute("fill", "black");
+}, { once: true });
+    }
+
+    // 슬라이더 → CSS 변수 업데이트 → 즉시 재생성
+    const gapInput = document.getElementById("gap");
+    const dotInput = document.getElementById("dot");
+
+    function applyControls() {
+      document.documentElement.style.setProperty("--dot-gap", `${gapInput.value}px`);
+      document.documentElement.style.setProperty("--dot-d", `${dotInput.value}px`);
+      buildDots();
+    }
+
+    gapInput.addEventListener("input", applyControls);
+    dotInput.addEventListener("input", applyControls);
+
+    // 초기값도 CSS 변수에 맞추기
+    applyControls();
+
+    window.addEventListener("resize", buildDots);
+    window.addEventListener("pointermove", spinDotAtPointer, { passive: true });
+  </script>
+</body>
+</html>

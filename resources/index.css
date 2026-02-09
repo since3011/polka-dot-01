@@ -1,0 +1,104 @@
+/* background svg */
+
+:root{
+  --dot-gap: 300px; /* 점 간격 */
+  --dot-d: 200px;    /* 점 지름 */
+}
+
+#polka-bg{
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #fdfcf6; /* 배경 흰색 */
+}
+
+/* dot */
+.dot{
+  fill: #181747;       /* 점 검정 */
+  transform-box: fill-box;
+  transform-origin: 50% 0%; /* 점의 맨 위(머리) 기준 */
+}
+
+/* only the touched dot spins */
+
+.dot.spin{
+  animation: dotSpin 2.5s ease;
+}
+
+@keyframes dotSpin{
+  to { transform: rotate(360deg); }
+}
+
+/* option 1 */
+
+#controls{
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 10;
+
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+
+  font: 12px system-ui, sans-serif;
+  color: #111;
+}
+
+#controls label{
+  display: grid;
+  gap: 6px;
+}
+
+#controls input[type="range"]{
+  appearance: none;
+  width: 180px;
+  height: 2px;
+  background: #111;
+  border-radius: 999px;
+}
+
+#controls input[type="range"]::-webkit-slider-thumb{
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #111;
+  cursor: pointer;
+}
+
+/*테스트*/
+
+/* 그룹 */
+.dot-wrap{ pointer-events: none; }
+.dot-cover{ pointer-events: auto; } /* ✅ 점(circle)만 이벤트 받게 */
+
+/* 이미지 */
+.dot-img{
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* 점 */
+.dot-cover{
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.dot-img{
+  opacity: 1;
+  transition: opacity 0.3s ease;
+    filter: none;
+  image-rendering: auto;
+  shape-rendering: geometricPrecision;
+}
+
+/* ✅ 이미지 자체에 show-img 클래스를 직접 붙임 */
+.dot-img.show-img{
+  opacity: 1;
+}
