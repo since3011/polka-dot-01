@@ -21,6 +21,35 @@
     const COOLDOWN_MS = 400;
     const svg = document.getElementById("polka-bg");
 
+    const IMAGE_FILES = [
+      "03018d27be9b311226226c49c4f6e629.jpg",
+      "10a72a35d741110349fdf54cc9479094.jpg",
+      "1936trasvisbantoncouture.webp",
+      "1952-pierre-balman.webp",
+      "1954jacquefathdress.jpg",
+      "24c9a6bdb58d2ff0eac623eccfb3392b.jpg",
+      "44b06816ab9eee4d8b031d8f3c465199.jpg",
+      "86601a15d804dc2a1234e97217d9f0a3.jpg",
+      "A-Spotted-Spring-1.png",
+      "Classic-Polka-Dots-1.jpg",
+      "History-polka-dot-pattern.jpg",
+      "Polka-dot-bikini-Marilyn.jpg",
+      "Rigging for a Cruise, Clark Library.jpeg",
+      "Screenshot 2026-02-20 at 10.11.13 AM.png",
+      "d1a74e89906044115c467285fc0b2684.jpg",
+      "images%2Fslides%2FPolka-Slide-12.jpg",
+      "images%2Fslides%2FPolka-Slide-9.jpg",
+      "images.jpg",
+      "peacock-plumage-bird-peafowl-45911.webp",
+      "polka-dot-swimsuit-1940.jpg",
+      "polka1.jpg",
+      "polkadot1850.jpg",
+      "polkda1.jpg",
+      "polkㅇa1.jpg",
+      "smallpox_virus.jpg",
+      "stories_boyer_06_01.jpg"
+    ];
+
     // CSS 변수 읽기
     function pxVar(name, fallbackPx) {
       const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -36,7 +65,6 @@
 
 function buildDots() {
   const { gap: DOT_GAP, r: DOT_R } = getSettings();
-  const imgURL = "./resources/polka1.jpg";
 
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -71,6 +99,7 @@ function buildDots() {
     if (y < -DOT_R || y > h + DOT_R) continue;
 
     const rowShift = (Math.abs(r) % 2) * (DOT_GAP / 2);
+    let lastImgIdx = -1;
 
     for (let c = -nCols; c <= nCols; c++) {
       const x = cx0 + c * DOT_GAP + rowShift;
@@ -102,6 +131,15 @@ function buildDots() {
       defs.appendChild(mask);
 
       // ✅ 점마다 image 하나 생성 (각 dot에 독립 이미지)
+      // Adjacency constraint: pick an image different from the previous one in the row
+      let randomIdx;
+      do {
+        randomIdx = Math.floor(Math.random() * IMAGE_FILES.length);
+      } while (randomIdx === lastImgIdx);
+      lastImgIdx = randomIdx;
+
+      const randomImg = IMAGE_FILES[randomIdx];
+      const imgURL = `./resources/${encodeURIComponent(randomImg)}`;
       const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
       img.setAttribute("href", imgURL);
       img.setAttribute("x", x - DOT_R);
